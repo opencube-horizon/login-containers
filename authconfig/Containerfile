@@ -1,0 +1,14 @@
+FROM alpine
+
+RUN apk upgrade --no-cache && apk add --no-cache 'libssl3' 'libcrypto3'
+RUN adduser --uid 1022 --disabled-password --system --no-create-home containerssh
+
+
+COPY containerssh /opt/auth
+
+RUN chmod +x /opt/auth
+USER 1022:1022
+
+ENTRYPOINT ["/opt/auth"]
+CMD ["--config", "/etc/containerssh/authconfig_config.yaml"]
+EXPOSE 8080

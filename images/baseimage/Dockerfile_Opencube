@@ -1,0 +1,29 @@
+FROM localhost/containerssh-agent:0.1 AS agent
+
+FROM opensuse/leap:15.5
+
+RUN zypper update -y \
+ && zypper --non-interactive install --recommends \
+    openssh openssh-server vim sudo git iproute2 iputils \
+ && zypper cc --all
+
+RUN echo "%sudo ALL=(ALL:ALL) ALL" >> /etc/sudoers \
+    && chmod u+w /etc/sudoers \
+    && sed -i 's/^\(Defaults targetpw\)/# \1/' /etc/sudoers \
+    && sed -i 's/^\(ALL   ALL=(ALL) ALL \)/# \1/' /etc/sudoers \
+    && chmod u-w /etc/sudoers \
+    && groupadd sudo \
+    && useradd -m -G users,sudo -p "$(openssl passwd -1 containerssh)" containerssh
+
+COPY --from=agent /usr/bin/containerssh-agent /usr/bin/containerssh-agent
+
+USER containerssh
+
+WORKDIR /home/containerssh
+ENTRYPOINT ["/usr/bin/bash"]
+LABEL "org.opencontainers.image.version"="0.3.2"
+#LABEL "org.opencontainers.image.source"="https://github.com/opencube-horizon/containers"
+#LABEL "org.opencontainers.image.vendor"="OpenCUBE"
+LABEL "org.opencontainers.image.authors"="Philipp Friese"
+#LABEL "org.opencontainers.image.description"="OpenCUBE Programming Environment Base Image"
+LABEL "org.opencontainers.image.base.name"="containerssh-guest-image"

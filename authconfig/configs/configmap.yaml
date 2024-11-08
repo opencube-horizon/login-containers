@@ -1,0 +1,20 @@
+apiVersion: v1
+kind: ConfigMap
+metadata:
+  name: containerssh-authconfig-config
+  namespace: containerssh
+data:
+  config.yaml: |
+    ---
+    listen: "0.0.0.0:8080"
+    key: "/opt/keys/cert/tls.key"
+    cert: "/opt/keys/cert/tls.crt"
+    cacert: "/opt/keys/ca/ca.crt"
+    tlsVersion: "1.3"
+    curves: ["x25519","secp256r1","secp384r1","secp521r1"]
+    cipher: ["TLS_AES_128_GCM_SHA256","TLS_AES_256_GCM_SHA384","TLS_CHACHA20_POLY1305_SHA256","TLS_ECDHE_RSA_WITH_AES_128_GCM_SHA256","TLS_ECDHE_ECDSA_WITH_AES_128_GCM_SHA256"]
+    
+    kanidm_url: "https://aam1.caps.cit.tum.de:8443/v1"
+    kanidm_ignore_verify: true
+    registry: "aam1.caps.cit.tum.de"
+    baseimage_prefix: "containerssh-image"

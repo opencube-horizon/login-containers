@@ -1,0 +1,50 @@
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: containerssh-authconfig
+  labels:
+    app: containerssh-authconfig
+  namespace: containerssh
+spec:
+  replicas: 1
+  selector:
+    matchLabels:
+      app: containerssh-authconfig
+  template:
+    metadata:
+      labels:
+        app: containerssh-authconfig
+    spec:
+      containers:
+        - name: containerssh-authconfig
+          image: aam1.caps.cit.tum.de/containerssh-authconfig:latest
+          ports:
+            - containerPort: 8080
+          volumeMounts:
+            - name: config
+              mountPath: /etc/containerssh/authconfig_config.yaml
+              subPath: config.yaml
+              readOnly: true
+            - name: ca
+              mountPath: /opt/keys/ca
+              readOnly: true
+            - name: cert
+              mountPath: /opt/keys/cert
+              readOnly: true
+          env:
+            - name: HTTP_PROXY
+              value: "http://proxy.in.tum.de:8080"
+            - name: HTTPS_PROXY
+              value: "http://proxy.in.tum.de:8080"
+            - name: NO_PROXY
+              value: "localhost,127.0.0.1,10.21.0.0/16,10.22.0.0/16,172.24.65.0/24,.caps.cit.tum.de,.caps.in.tum.de,.default.svc"
+      volumes:
+        - name: config
+          configMap:
+            name: containerssh-authconfig-config
+        - name: ca
+          secret:
+            secretName: containerssh-authconfig-ca
+        - name: cert
+          secret:
+            secretName: containerssh-authconfig-cert

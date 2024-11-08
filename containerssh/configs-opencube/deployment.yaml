@@ -1,0 +1,54 @@
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: containerssh
+  labels:
+    app: containerssh
+  namespace: containerssh
+spec:
+  replicas: 1
+  selector:
+    matchLabels:
+      app: containerssh
+  template:
+    metadata:
+      labels:
+        app: containerssh
+    spec:
+      serviceAccountName: containerssh-sa
+      affinity:
+        nodeAffinity:
+          requiredDuringSchedulingIgnoredDuringExecution:
+            nodeSelectorTerms:
+              - matchExpressions:
+                  - key: kubernetes.io/arch
+                    operator: In
+                    values:
+                      - arm64
+      containers:
+        - name: containerssh
+          image: harbor.pt.horizon-opencube.eu/containerssh-system/containerssh:v0.5.1
+          ports:
+            - containerPort: 2222
+          volumeMounts:
+            - name: hostkey
+              mountPath: /etc/containerssh/host.key
+              subPath: host.key
+              readOnly: true
+            - name: config
+              mountPath: /etc/containerssh/config.yaml
+              subPath: config.yaml
+              readOnly: true
+            - name: ca
+              mountPath: /opt/keys/ca
+              readOnly: true
+      volumes:
+        - name: hostkey
+          secret:
+            secretName: containerssh-hostkey
+        - name: config
+          configMap:
+            name: containerssh-config
+        - name: ca
+          secret:
+            secretName: containerssh-authconfig-ca

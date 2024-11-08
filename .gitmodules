@@ -1,0 +1,3 @@
+[submodule "images/agent"]
+	path = images/agent
+	url = https://github.com/ContainerSSH/agent.git
