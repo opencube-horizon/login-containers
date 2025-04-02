@@ -8,6 +8,7 @@ as persistent volumes or per-user container images.
 ## Build the Container Image
 
 1. Build the code using `go build  -ldflags '-linkmode external -s -w -extldflags "--static"' -tags 'osusergo,netgo,static_build'`
+   - alternatively run the `build.sh` script
 2. Build the container image e.g. using buildah:
 
 ```shell
