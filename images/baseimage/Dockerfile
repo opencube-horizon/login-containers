@@ -4,7 +4,7 @@ FROM opensuse/leap:15.5
 
 RUN zypper update -y \
  && zypper --non-interactive install --recommends \
-    openssh openssh-server vim sudo git iproute2 iputils \
+    openssh openssh-server vim sudo git iproute2 iputils perf\
  && zypper cc --all
 
 RUN echo "%sudo ALL=(ALL:ALL) ALL" >> /etc/sudoers \
