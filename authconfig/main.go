@@ -185,6 +185,10 @@ func (c *configHandler) OnConfig(request config.Request) (config.AppConfig, erro
 	image := fmt.Sprintf("%s/%s-%s:latest", appConfig.Registry, appConfig.BaseimagePrefix,
 		request.Username)
 
+	profilePath := "/opt/seccomp.json"
+	seccompProfile := &v1.SeccompProfile{
+		LocalhostProfile: &profilePath,
+	}
 	_container := v1.Container{
 		Name:  "shell",
 		Image: image,
@@ -194,6 +198,10 @@ func (c *configHandler) OnConfig(request config.Request) (config.AppConfig, erro
 		},
 		Env: []v1.EnvVar{
 			{Name: "CONTAINERSSH_CONNECTIONID", Value: request.ConnectionID},
+		},
+		SecurityContext: &v1.SecurityContext{
+			AllowPrivilegeEscalation: pointer.BoolPtr(true),
+			SeccompProfile:           seccompProfile,
 		},
 	}
 
