@@ -1,0 +1,28 @@
+FROM golang:1.26.3-alpine as builder
+
+WORKDIR /usr/src
+RUN wget https://github.com/ContainerSSH/agent/releases/download/v0.10.0/containerssh-agent-0.10.0-source.tar.gz
+RUN echo "68aa134a105be7a5a9272ff043607774d226a04da5610f452cda110e0b51e563  containerssh-agent-0.10.0-source.tar.gz" > shasum \
+ && sha256sum -c shasum \
+ && tar -xf containerssh-agent-0.10.0-source.tar.gz 
+
+RUN go mod tidy \
+ && go generate \
+ && go build
+
+FROM opensuse/leap:16.0
+COPY --from=builder /usr/src/agent /usr/bin/containerssh-agent
+
+RUN groupadd -g 1001 containerssh \
+ && useradd -m containerssh -u 1001 -g 1001 \
+ && echo "containerssh:containerssh" | chpasswd containerssh
+
+USER containerssh
+
+WORKDIR /home/containerssh
+LABEL "org.opencontainers.image.version"="0.4"
+LABEL "org.opencontainers.image.source"="https://github.com/opencube-horizon/login-containers"
+LABEL "org.opencontainers.image.vendor"="OpenCUBE"
+LABEL "org.opencontainers.image.authors"="Philipp Friese"
+LABEL "org.opencontainers.image.description"="OpenCUBE Login Container Base Image"
+LABEL "org.opencontainers.image.base.name"="opensuse/leap:16.0"
