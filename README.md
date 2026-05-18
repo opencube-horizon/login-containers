@@ -22,7 +22,7 @@ Assumptions:
 First, create the two k8s namespaces: 
 
 ```shell
-kubectl create namespace containerssh
+kubectl create namespace containerssh-system
 kubectl create namespace containerssh-guests
 ```
 
@@ -31,13 +31,11 @@ This deployment is responsible for serving authentication and configuration requ
 Authentication is forwarded to kanidm. Configuration requests allow for per-user configurations, such as custom 
 persistent volume claims or per-user container images.
 
-1. Build the ContainerSSH AuthConfig image
-   - go to `authconfig` and follow the README there
+Build the ContainerSSH AuthConfig image by following the README in folder `authconfig/`.
 
-### ContainerSSH
+### ContainerSSH Core
 
-This deployment is responsible for handling the incoming SSH connection requests and handing them a login into a spawned
-container. Follow the README in the `containerssh` folder.
+The ContainerSSH Core is responsible for handling the incoming SSH connection requests and handing them a login into a spawned container. Follow the README in the `containerssh` folder for build and deployment instructions.
 
 ## User Onboarding
 
@@ -89,10 +87,10 @@ EOF
 
 Each user has a custom baseimage named `containerssh-image-$USER`. (Note: the prefix can be configured in the authconfig configuration.)
 This baseimage must contain the ContainerSSH agent. Since only amd64 images are provided, you have to build it yourself if you use another architecture. 
-Follow the README in the folder `images/baseimage`.
+Follow the README in the folder `baseimage`.
 
 ### Buildah image
 
 If you want to have a login container capable of building images (inside a container), then build the image in `images/buildah_image`.
 Push it to the registry of your choice, again naming it `containerssh-image-$USER`. During next logon, you should be able to run `buildah`.
-Follow the README in the folder `images/buiildah_image`.
+Follow the README in the folder `images/buildah_image`.

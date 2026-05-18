@@ -1,21 +1,29 @@
 # ContainerSSH
 
-This folder contains the image and k8s configs for the actual ContainerSSH binary.
+This folder contains the image and k8s configs for the ContainerSSH Core service. It is responsible for accepting SSH connections, requesting a Kubernetes pod and forwarding the SSH connection into a PTY in the spawned pod.
 
 ## Build the ContainerSSH image
-- this is necessary as the pre-built images only contain amd64 builds
-- go to `containerssh/image` and follow the README there
- 
-## Create a host-key
-- either create one using `openssl genrsa` and create a k8s secret using the `hostkey-secret.yaml` file in `containerssh/configs`
-- or create the secret directly using `openssl genrsa | kubectl -n containerssh create secret generic containerssh-hostkey --from-file=host.key=/dev/stdin`
 
+Currently there is no arm64 image of ContainerSSH. Run `make` to build one and push it to harbor.
+ 
+Next, create a host-key using:
+
+```bash
+openssl genrsa | \
+kubectl -n containerssh-system \
+	create secret generic containerssh-hostkey \
+	--from-file=host.key=/dev/stdin
+```
+
+The host RSA key is used to encrypt traffic between the AuthConfig and the ContainerSSH Core services.
 
 ## Create k8s service account
-- run the `service-account.yaml` file in the `containerssh/configs` folder
-- this service account is responsible for managing login container pods in the `containerssh-guests` namespace
+
+A K8s service account is needed to grant ContainerSSH enough permissions to launch pods in the `containerssh-guests` namespace.
+
+Run the `service-account.yaml` file in the `containerssh/configs` folder to create one.
 
 ## Deploy
-Run the `configmap.yaml`, `deployment.yaml`, and `service.yaml` files
+Run the `configmap.yaml`, `deployment.yaml`, and `service.yaml` files.
 
 The last step will launch the `containerssh`. It currently exposes port 32222 per node using a NodePort service. 

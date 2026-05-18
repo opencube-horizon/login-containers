@@ -1,4 +1,5 @@
 # ContainerSSH AuthConfig
+
 This folder contains the source code, k8s configuration, and container image for the custom ContainerSSH Authentication 
 & Configuration bridge.
 
@@ -7,21 +8,15 @@ as persistent volumes or per-user container images.
 
 ## Build the Container Image
 
-1. Build the code using `go build  -ldflags '-linkmode external -s -w -extldflags "--static"' -tags 'osusergo,netgo,static_build'`
-   - alternatively run the `build.sh` script
-2. Build the container image e.g. using buildah:
+1. Build the container using `make`
+2. Upload the container image to harbor:
 
-```shell
-buildah build \
-        --layers \
-        --tag containerssh-authconfig:$TAG \
-        --compress \
-        --squash \
-        .
+```bash
+TAG=...
+podman image push localhost/containerssh-authconfig:$TAG harbor.pt.horizon-opencube.eu/containerssh-system/authconfig:$TAG
+podman image push localhost/containerssh-authconfig:$TAG harbor.pt.horizon-opencube.eu/containerssh-system/authconfig:latest
 ```
 
-3. Upload the container image to your private registry
-    - also upload it with the `:latest` tag!
 
 ## Generate TLS Keys
 The connection between ContainerSSH and the ContainerSSH AuthConfig bridge is secured via TLS to avoid sending
@@ -34,8 +29,8 @@ at which the service is reachable from within the cluster.
 Once you created the keys, make them available within Kubernetes: 
 
 ```shell
-kubectl -n containerssh create secret tls containerssh-authconfig-cert --cert=cert.crt --key=cert.key
-kubectl -n containerssh create secret generic containerssh-authconfig-ca --from-file=ca.crt=ca.crt
+kubectl -n containerssh-system create secret tls containerssh-authconfig-cert --cert=cert.crt --key=cert.key
+kubectl -n containerssh-system create secret generic containerssh-authconfig-ca --from-file=ca.crt=ca.crt
 ```
 
 ## Configure Kubernetes
@@ -60,3 +55,12 @@ The configuration file `config.yaml` contains settings for:
   - `registry`: url to private registry hosting the base images
   - `baseimage_prefix`: prefix for baseimage
     - the final image name will be: `$baseimage_prefix-$USERNAME`
+
+The configuration file `container_config.yaml` controls default settings for the spawned login container. Specify a ContainerSSH [KubernetesPodConfig](https://pkg.go.dev/go.containerssh.io/containerssh@v0.6.0/config#KubernetesPodConfig), which is almost identical to a Kubernetes [Pod Resource Description](https://kubernetes.io/docs/reference/kubernetes-api/workload-resources/pod-v1/).
+
+> Note: Several dynamic properties are automatically set/overwritten by the AuthConfig server, such as the image name, pod name, and pod environment variable `CONTAINERSSH_CONNECTIONID`.
+
+## API Documentation
+
+The `authconf` server uses the `containerssh` go library. 
+The exposed REST API is documented at: https://containerssh.io/v0.6/reference/api/authconfig
