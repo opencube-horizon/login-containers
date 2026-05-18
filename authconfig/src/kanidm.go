@@ -5,7 +5,7 @@ import (
 	"encoding/json"
 	"errors"
 	"fmt"
-	"go.containerssh.io/libcontainerssh/auth"
+	"go.containerssh.io/containerssh/auth"
 	"io"
 	goHttp "net/http"
 	"strings"

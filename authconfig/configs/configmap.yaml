@@ -2,7 +2,7 @@ apiVersion: v1
 kind: ConfigMap
 metadata:
   name: containerssh-authconfig-config
-  namespace: containerssh
+  namespace: containerssh-system
 data:
   config.yaml: |
     ---
@@ -14,7 +14,22 @@ data:
     curves: ["x25519","secp256r1","secp384r1","secp521r1"]
     cipher: ["TLS_AES_128_GCM_SHA256","TLS_AES_256_GCM_SHA384","TLS_CHACHA20_POLY1305_SHA256","TLS_ECDHE_RSA_WITH_AES_128_GCM_SHA256","TLS_ECDHE_ECDSA_WITH_AES_128_GCM_SHA256"]
     
-    kanidm_url: "https://aam1.caps.cit.tum.de:8443/v1"
-    kanidm_ignore_verify: true
-    registry: "aam1.caps.cit.tum.de"
+    kanidm_url: "https://idm.horizon-opencube.eu:8443/v1"
+    kanidm_ignore_verify: false
+    registry: "harbor.pt.horizon-opencube.eu/containerssh"
     baseimage_prefix: "containerssh-image"
+  container_config.yaml: |
+    ---
+    metadata:
+      namespace: containerssh-guests  
+    spec:
+      containers:
+        - name: "shell"
+          securityContext:
+            allowPrivilegeEscalation: false
+            capabilities: 
+              drop: ["ALL"]
+            runAsnonRoot: true
+            runAsUser: 1001
+            seccompProfile:
+              type: RuntimeDefault

@@ -1,23 +1,29 @@
 apiVersion: apps/v1
 kind: Deployment
 metadata:
-  name: containerssh-authconfig
+  name: authconfig
   labels:
-    app: containerssh-authconfig
-  namespace: containerssh
+    app: authconfig
+  namespace: containerssh-system
 spec:
   replicas: 1
   selector:
     matchLabels:
-      app: containerssh-authconfig
+      app: authconfig
   template:
     metadata:
       labels:
-        app: containerssh-authconfig
+        app: authconfig
     spec:
+      hostAliases:
+        - ip: "10.97.0.1"
+          hostnames:
+            - "idm.horizon-opencube.eu"
+            - "stor1.can.pt.horizon-opencube.eu"
       containers:
-        - name: containerssh-authconfig
-          image: aam1.caps.cit.tum.de/containerssh-authconfig:latest
+        - name: authconfig
+          image: harbor.pt.horizon-opencube.eu/containerssh-system/authconfig:latest
+          imagePullPolicy: Always
           ports:
             - containerPort: 8080
           volumeMounts:
@@ -25,19 +31,23 @@ spec:
               mountPath: /etc/containerssh/authconfig_config.yaml
               subPath: config.yaml
               readOnly: true
+            - name: config
+              mountPath: /etc/containerssh/authconfig_container_config.yaml
+              subPath: container_config.yaml
+              readOnly: true
             - name: ca
               mountPath: /opt/keys/ca
               readOnly: true
             - name: cert
               mountPath: /opt/keys/cert
               readOnly: true
-          env:
-            - name: HTTP_PROXY
-              value: "http://proxy.in.tum.de:8080"
-            - name: HTTPS_PROXY
-              value: "http://proxy.in.tum.de:8080"
-            - name: NO_PROXY
-              value: "localhost,127.0.0.1,10.21.0.0/16,10.22.0.0/16,172.24.65.0/24,.caps.cit.tum.de,.caps.in.tum.de,.default.svc"
+          securityContext:
+            allowPrivilegeEscalation: false
+            capabilities:
+              drop: ["ALL"]
+            runAsNonRoot: true
+            seccompProfile:
+              type: RuntimeDefault
       volumes:
         - name: config
           configMap:

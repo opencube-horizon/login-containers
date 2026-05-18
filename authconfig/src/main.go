@@ -1,0 +1,259 @@
+// ContainerSSH Authentication and Configuration Server
+//
+// This OpenAPI document describes the API endpoints that are required for implementing an authentication
+// and configuration server for ContainerSSH. (See https://github.com/containerssh/containerssh for details.)
+//
+//	Schemes: http, https
+//	Host: localhost
+//	BasePath: /
+//	Version: 0.5.0
+//
+//	Consumes:
+//	- application/json
+//
+//	Produces:
+//	- application/json
+//
+// swagger:meta
+package main
+
+import (
+	"context"
+	"crypto/tls"
+	"fmt"
+	"go.containerssh.io/containerssh/auth"
+	authWebhook "go.containerssh.io/containerssh/auth/webhook"
+	"go.containerssh.io/containerssh/config"
+	configWebhook "go.containerssh.io/containerssh/config/webhook"
+	"go.containerssh.io/containerssh/http"
+	"go.containerssh.io/containerssh/log"
+	"go.containerssh.io/containerssh/metadata"
+	"go.containerssh.io/containerssh/service"
+	"gopkg.in/yaml.v3"
+	v1 "k8s.io/api/core/v1"
+	// "k8s.io/apimachinery/pkg/api/resource"
+	// "k8s.io/utils/pointer"
+	goHttp "net/http"
+	"os"
+	"os/signal"
+	"syscall"
+)
+
+//var etcdClient clientv3.Client
+
+type authHandler struct {
+	config Config
+}
+
+type configHandler struct {
+	config          Config
+	containerConfig config.KubernetesPodConfig
+}
+
+type handler struct {
+	authHandler   goHttp.Handler
+	configHandler goHttp.Handler
+}
+
+func (a *authHandler) OnAuthorization(meta metadata.ConnectionAuthenticatedMetadata) (
+	bool,
+	metadata.ConnectionAuthenticatedMetadata,
+	error,
+) {
+	fmt.Printf("Authorization: %+v\n", meta)
+	return true, meta.Authenticated(meta.Username), nil
+}
+
+func (a *authHandler) OnPassword(metadata metadata.ConnectionAuthPendingMetadata, password []byte) (
+	bool,
+	metadata.ConnectionAuthenticatedMetadata,
+	error,
+) {
+	fmt.Printf("[Password] Authenticating %s (%s)\n", metadata.Username, metadata.ConnectionID)
+	tr := &goHttp.Transport{
+		TLSClientConfig: &tls.Config{InsecureSkipVerify: (*a).config.KanidmIgnoreVerify},
+	}
+	client := &goHttp.Client{Transport: tr}
+
+	authenticator := Authenticator{Client: client, Url: (*a).config.KanidmUrl}
+	response := authenticator.Authenticate(metadata.Username, password)
+	if response == nil {
+		fmt.Printf("[Password] Authenticated: %s\n", metadata.Username)
+		return true, metadata.Authenticated(metadata.Username), nil
+	}
+
+	return false, metadata.AuthFailed(), response
+}
+
+func (a *authHandler) OnPubKey(meta metadata.ConnectionAuthPendingMetadata, publicKey auth.PublicKey) (
+	bool,
+	metadata.ConnectionAuthenticatedMetadata,
+	error,
+) {
+	fmt.Printf("[Pubkey] Authenticating %s (%s)\n", meta.Username, meta.ConnectionID)
+	tr := &goHttp.Transport{
+		TLSClientConfig: &tls.Config{InsecureSkipVerify: (*a).config.KanidmIgnoreVerify},
+	}
+	client := &goHttp.Client{Transport: tr}
+
+	authenticator := Authenticator{Client: client, Url: (*a).config.KanidmUrl}
+	response := authenticator.CheckPubkey(meta.Username, publicKey)
+	if response == nil {
+		fmt.Printf("[Pubkey] Authenticated: %s\n", meta.Username)
+		return true, meta.Authenticated(meta.Username), nil
+	}
+
+	return false, meta.AuthFailed(), response
+}
+
+func (c *configHandler) OnConfig(request config.Request) (config.AppConfig, error) {
+	cfg := config.AppConfig{}
+
+	// this PVC assumes that request.Username is globally unique
+	// pvc := fmt.Sprintf("containerssh-volume-claim-%s", request.Username)
+	// vol := v1.Volume{Name: "containerssh-volume",
+	// 	VolumeSource: v1.VolumeSource{
+	// 		PersistentVolumeClaim: &v1.PersistentVolumeClaimVolumeSource{ClaimName: pvc}}}
+	// cfg.Kubernetes.Pod.Spec.Volumes = append(cfg.Kubernetes.Pod.Spec.Volumes, vol)
+
+	// hostPathType := v1.HostPathType("DirectoryOrCreate")
+	// volumeShm := v1.Volume{Name: "containerssh-shm",
+	// 	VolumeSource: v1.VolumeSource{HostPath: &v1.HostPathVolumeSource{
+	// 		Path: fmt.Sprintf("/dev/shm/ofi_%s", request.AuthenticatedUsername),
+	// 		Type: &hostPathType,
+	// 	}}}
+	// cfg.Kubernetes.Pod.Spec.Volumes = append(cfg.Kubernetes.Pod.Spec.Volumes, volumeShm)
+
+	pod := (*c).containerConfig
+
+	image := fmt.Sprintf("%s/%s-%s:latest",
+		(*c).config.Registry, (*c).config.BaseimagePrefix, request.Username)
+	pod.Spec.Containers[0].Image = image
+	pod.Spec.Containers[0].Env = []v1.EnvVar{
+		{Name: "CONTAINERSSH_CONNECTIONID", Value: request.ConnectionID},
+	}
+	pod.Metadata.GenerateName = fmt.Sprintf("containerssh-%s-", request.Username)
+	cfg.Kubernetes.Pod = pod
+
+	return cfg, nil
+}
+
+func (h *handler) ServeHTTP(writer goHttp.ResponseWriter, request *goHttp.Request) {
+	switch request.URL.Path {
+	case "/password":
+		fallthrough
+	case "/pubkey":
+		h.authHandler.ServeHTTP(writer, request)
+	case "/config":
+		h.configHandler.ServeHTTP(writer, request)
+	default:
+		writer.WriteHeader(404)
+	}
+}
+
+func main() {
+	logger, err := log.NewLogger(
+		config.LogConfig{
+			Level:       config.LogLevelDebug,
+			Format:      config.LogFormatLJSON,
+			Destination: config.LogDestinationStdout,
+		},
+	)
+	if err != nil {
+		panic(err)
+	}
+	configHandler := configHandler{}
+	authHandler := authHandler{}
+
+	arguments := parseArguments()
+	if arguments.ConfigFile == "" {
+		logger.Error("Did not provide a valid config file!")
+		os.Exit(-1)
+	}
+	if arguments.ContainerConfigFile == "" {
+		logger.Error("Did not provide a valid container config file!")
+		os.Exit(-1)
+	}
+
+	configFile, err := os.ReadFile(arguments.ConfigFile)
+	if err != nil {
+		logger.Error(fmt.Sprintf("Error while reading config file: %s\n", err))
+		os.Exit(-1)
+	}
+	err = yaml.Unmarshal(configFile, &authHandler.config)
+	if err != nil {
+		logger.Error(fmt.Sprintf("Error while parsing config file: %s\n", err))
+		os.Exit(-1)
+	}
+
+	configHandler.config = authHandler.config
+
+	containerConfigFile, err := os.ReadFile(arguments.ContainerConfigFile)
+	if err != nil {
+		logger.Error(fmt.Sprintf("Error while reading container config file: %s\n", err))
+		os.Exit(-1)
+	}
+	err = yaml.Unmarshal(containerConfigFile, &configHandler.containerConfig)
+	if err != nil {
+		logger.Error(fmt.Sprintf("Error while parsing container config file: %s\n", err))
+		os.Exit(-1)
+	}
+
+	authHTTPHandler := authWebhook.NewHandler(&authHandler, logger)
+	configHTTPHandler, err := configWebhook.NewHandler(&configHandler, logger)
+	if err != nil {
+		panic(err)
+	}
+
+	var httpConfig config.HTTPServerConfiguration
+	err = yaml.Unmarshal(configFile, &httpConfig)
+	if err != nil {
+		panic(err)
+	}
+
+	srv, err := http.NewServer(
+		"authconfig",
+		httpConfig,
+		&handler{
+			authHandler:   authHTTPHandler,
+			configHandler: configHTTPHandler,
+		},
+		logger,
+		func(s string) {
+
+		},
+	)
+	if err != nil {
+		panic(err)
+	}
+
+	running := make(chan struct{})
+	stopped := make(chan struct{})
+	lifecycle := service.NewLifecycle(srv)
+	lifecycle.OnRunning(
+		func(s service.Service, l service.Lifecycle) {
+			println("Auth-Config Server is now running...")
+			close(running)
+		},
+	).OnStopped(
+		func(s service.Service, l service.Lifecycle) {
+			close(stopped)
+		},
+	)
+	exitSignalList := []os.Signal{os.Interrupt, os.Kill, syscall.SIGINT, syscall.SIGTERM}
+	exitSignals := make(chan os.Signal, 1)
+	signal.Notify(exitSignals, exitSignalList...)
+	go func() {
+		if err := lifecycle.Run(); err != nil {
+			panic(err)
+		}
+	}()
+	select {
+	case <-running:
+		if _, ok := <-exitSignals; ok {
+			println("Stopping Auth-Config Server...")
+			lifecycle.Stop(context.Background())
+		}
+	case <-stopped:
+	}
+}

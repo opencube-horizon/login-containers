@@ -1,6 +1,6 @@
 package main
 
-import "go.containerssh.io/libcontainerssh/config"
+import "go.containerssh.io/containerssh/config"
 
 type Config struct {
 	config.HTTPServerConfiguration

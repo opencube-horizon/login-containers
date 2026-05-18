@@ -1,14 +1,22 @@
+FROM golang:1.26.3-alpine as builder
+
+WORKDIR /usr/src
+RUN apk add --no-cache musl-dev build-base
+COPY src/ /usr/src
+RUN go mod tidy \
+ && CGO_ENABLED=1 CC=gcc \
+ 	go build \
+ 	-ldflags '-linkmode external -s -w -extldflags "--static"' \
+	-tags 'osusergo,netgo,static_build'
+
 FROM alpine
+COPY --from=builder /usr/src/containerssh /usr/local/bin/auth
+RUN apk upgrade --no-cache \
+ && apk add --no-cache 'libssl3' 'libcrypto3'
+RUN adduser --uid 1022 --disabled-password \
+	--system --no-create-home containerssh
 
-RUN apk upgrade --no-cache && apk add --no-cache 'libssl3' 'libcrypto3'
-RUN adduser --uid 1022 --disabled-password --system --no-create-home containerssh
-
-
-COPY containerssh /opt/auth
-
-RUN chmod +x /opt/auth
 USER 1022:1022
 
-ENTRYPOINT ["/opt/auth"]
-CMD ["--config", "/etc/containerssh/authconfig_config.yaml"]
+ENTRYPOINT ["/usr/local/bin/auth"]
 EXPOSE 8080
