@@ -4,7 +4,7 @@ metadata:
   name: containerssh
   labels:
     app: containerssh
-  namespace: containerssh
+  namespace: containerssh-system
 spec:
   replicas: 1
   selector:
@@ -16,9 +16,18 @@ spec:
         app: containerssh
     spec:
       serviceAccountName: containerssh-sa
+      affinity:
+        nodeAffinity:
+          requiredDuringSchedulingIgnoredDuringExecution:
+            nodeSelectorTerms:
+              - matchExpressions:
+                  - key: kubernetes.io/arch
+                    operator: In
+                    values:
+                      - arm64
       containers:
         - name: containerssh
-          image: aam1.caps.cit.tum.de/containerssh:v0.5.1
+          image: harbor.pt.horizon-opencube.eu/containerssh-system/containerssh:0.6
           ports:
             - containerPort: 2222
           volumeMounts:
@@ -33,6 +42,13 @@ spec:
             - name: ca
               mountPath: /opt/keys/ca
               readOnly: true
+          securityContext:
+            allowPrivilegeEscalation: false
+            capabilities:
+              drop: ["ALL"]
+            runAsNonRoot: true
+            seccompProfile:
+              type: RuntimeDefault
       volumes:
         - name: hostkey
           secret:

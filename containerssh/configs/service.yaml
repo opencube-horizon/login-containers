@@ -4,7 +4,7 @@ metadata:
   labels:
     app: containerssh
   name: containerssh
-  namespace: containerssh
+  namespace: containerssh-system
 spec:
   ports:
     - port: 2222
