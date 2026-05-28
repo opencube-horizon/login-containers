@@ -12,15 +12,45 @@ RUN go mod tidy \
 
 FROM opensuse/leap:16.0
 COPY --from=builder /usr/src/agent /usr/bin/containerssh-agent
+RUN zypper --non-interactive refresh \
+ && zypper --non-interactive install \
+    kanidm-unixd-clients \
+    iputils \
+    bind-utils \
+    htop
 
-RUN groupadd -g 1001 containerssh \
- && useradd -m containerssh -u 1001 -g 1001 \
- && echo "containerssh:containerssh" | chpasswd containerssh
+COPY files/kanidm/unixd /etc/kanidm/unixd
+COPY files/kanidm/config /etc/kanidm/config
 
-USER containerssh
+COPY --chmod=0644 files/nsswitch.conf /etc/
+COPY --chmod=0755 files/start /usr/local/bin/
 
-WORKDIR /home/containerssh
-LABEL "org.opencontainers.image.version"="0.4"
+RUN groupadd -g 1000 kanidm-unixd \
+ && useradd --no-create-home kanidm-unixd -u 1000 -g 1000
+
+RUN mkdir /var/log/kanidm \
+ && chmod 0777 /var/log/kanidm \
+ && mkdir --parents /var/lib/kanidm-unixd \
+ && chown kanidm-unixd:kanidm-unixd /var/lib/kanidm-unixd \
+ && chmod 0777 /var/lib/kanidm-unixd \
+ && mkdir --parents /var/cache/kanidm-unixd \
+ && chown kanidm-unixd:kanidm-unixd /var/cache/kanidm-unixd \
+ && chmod 0777 /var/cache/kanidm-unixd \
+ && mkdir --parents /var/run/kanidm-unixd \
+ && chown kanidm-unixd:kanidm-unixd /var/run/kanidm-unixd \
+ && chmod 0777 /var/run/kanidm-unixd \
+ && chmod 0644 /etc/kanidm/config \
+ && chmod 0644 /etc/kanidm/unixd
+
+
+# RUN groupadd -g 1001 containerssh \
+# && useradd -m containerssh -u 1001 -g 1001 \
+# && echo "containerssh:containerssh" | chpasswd containerssh
+#
+#USER containerssh
+
+WORKDIR /home/
+LABEL "org.opencontainers.image.version"="0.5"
 LABEL "org.opencontainers.image.source"="https://github.com/opencube-horizon/login-containers"
 LABEL "org.opencontainers.image.vendor"="OpenCUBE"
 LABEL "org.opencontainers.image.authors"="Philipp Friese"

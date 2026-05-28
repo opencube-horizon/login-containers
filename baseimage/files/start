@@ -1,0 +1,16 @@
+#!/bin/bash
+
+echo "Welcome from start" > /tmp/hello
+
+/usr/sbin/kanidm_unixd 2>/var/log/kanidm/kanidm_unixd.err >/var/log/kanidm/kanidm_unixd.out &
+#/usr/sbin/kanidm_unixd_tasks 2>/var/log/kanidm_unixd_tasks.err >/var/log/kanidm_unixd_tasks.out &
+
+RUN=true
+while $RUN; do
+  if id $UID 2>/dev/null 1>&2 ; then
+    RUN=false
+  fi
+  sleep 1
+done
+
+/bin/bash -li
