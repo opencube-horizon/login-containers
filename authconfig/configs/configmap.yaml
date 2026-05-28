@@ -20,9 +20,27 @@ data:
     baseimage_prefix: "containerssh-image"
   container_config.yaml: |
     ---
+    shellCommand:
+      - "/bin/bash"
+      - "-c"
+      - 'if [ -f /usr/local/bin/start ]; then /usr/local/bin/start; else /bin/bash -li; fi'
     metadata:
       namespace: containerssh-guests  
     spec:
+      hostAliases:
+        - ip: "10.97.0.1"
+          hostnames:
+            - "idm.horizon-opencube.eu"
+            - "stor1.can.pt.horizon-opencube.eu"
+      affinity:
+        nodeAffinity:
+          requiredDuringSchedulingIgnoredDuringExecution:
+            nodeSelectorTerms:
+              - matchExpressions:
+                  - key: kubernetes.io/hostname
+                    operator: In
+                    values:
+                      - cn01
       containers:
         - name: "shell"
           securityContext:
@@ -30,6 +48,5 @@ data:
             capabilities: 
               drop: ["ALL"]
             runAsnonRoot: true
-            runAsUser: 1001
             seccompProfile:
               type: RuntimeDefault

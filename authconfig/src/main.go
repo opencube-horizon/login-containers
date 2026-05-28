@@ -21,6 +21,7 @@ import (
 	"context"
 	"crypto/tls"
 	"fmt"
+
 	"go.containerssh.io/containerssh/auth"
 	authWebhook "go.containerssh.io/containerssh/auth/webhook"
 	"go.containerssh.io/containerssh/config"
@@ -31,6 +32,8 @@ import (
 	"go.containerssh.io/containerssh/service"
 	"gopkg.in/yaml.v3"
 	v1 "k8s.io/api/core/v1"
+	"k8s.io/utils/pointer"
+
 	// "k8s.io/apimachinery/pkg/api/resource"
 	// "k8s.io/utils/pointer"
 	goHttp "net/http"
@@ -124,6 +127,15 @@ func (c *configHandler) OnConfig(request config.Request) (config.AppConfig, erro
 	// 	}}}
 	// cfg.Kubernetes.Pod.Spec.Volumes = append(cfg.Kubernetes.Pod.Spec.Volumes, volumeShm)
 
+	tr := &goHttp.Transport{
+		TLSClientConfig: &tls.Config{InsecureSkipVerify: (*c).config.KanidmIgnoreVerify},
+	}
+	client := &goHttp.Client{Transport: tr}
+	authenticator := Authenticator{Client: client, Url: (*c).config.KanidmUrl}
+	uid, err := authenticator.GetGID(request.Username)
+	if err != nil {
+		return cfg, err
+	}
 	pod := (*c).containerConfig
 
 	image := fmt.Sprintf("%s/%s-%s:latest",
@@ -132,7 +144,11 @@ func (c *configHandler) OnConfig(request config.Request) (config.AppConfig, erro
 	pod.Spec.Containers[0].Env = []v1.EnvVar{
 		{Name: "CONTAINERSSH_CONNECTIONID", Value: request.ConnectionID},
 	}
+	pod.Spec.Containers[0].SecurityContext.RunAsUser = pointer.Int64(int64(uid))
+	pod.Spec.Containers[0].SecurityContext.RunAsGroup = pointer.Int64(int64(uid))
 	pod.Metadata.GenerateName = fmt.Sprintf("containerssh-%s-", request.Username)
+	pod.Spec.Containers[0].WorkingDir = fmt.Sprintf("/home/%s", request.Username)
+
 	cfg.Kubernetes.Pod = pod
 
 	return cfg, nil

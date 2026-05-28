@@ -5,10 +5,12 @@ import (
 	"encoding/json"
 	"errors"
 	"fmt"
-	"go.containerssh.io/containerssh/auth"
 	"io"
 	goHttp "net/http"
+	"strconv"
 	"strings"
+
+	"go.containerssh.io/containerssh/auth"
 )
 
 type KanidmState struct {
@@ -246,4 +248,49 @@ func (a *Authenticator) CheckPubkey(username string, pubKey auth.PublicKey) erro
 		}
 	}
 	return fmt.Errorf("access denied")
+}
+
+func (a *Authenticator) GetGID(username string) (int, error) {
+	err, token := a.anonymousLogin()
+	if err != nil {
+		return 0, err
+	}
+	req, _ := goHttp.NewRequest("GET",
+		fmt.Sprintf("%s/person/%s/_attr/gidnumber", a.Url, username),
+		nil)
+	req.Header.Set("Content-Type", "application/json")
+	req.Header.Set("Authorization", fmt.Sprintf("bearer %s", token))
+	resp, err := a.Client.Do(req)
+	if err != nil {
+		fmt.Printf("Error during init: %s\n", err)
+		return 0, err
+	}
+
+	if resp.StatusCode != 200 {
+		return 0, fmt.Errorf("invalid status code: %d (%s: %s)",
+			resp.StatusCode, resp.Status, resp.Body)
+	}
+	if resp.Header.Get("Content-Type") != "application/json" {
+		return 0, fmt.Errorf("response is not json (instead: %s)", resp.Header.Get("Content-Type"))
+	}
+
+	content, _ := io.ReadAll(resp.Body)
+	defer resp.Body.Close()
+	var ids []string
+	err = json.Unmarshal(content, &ids)
+	if err != nil {
+		fmt.Printf("Error unmarshalling response: %s\n", err)
+		fmt.Printf("Body: %s\n", content)
+		return 0, err
+	}
+
+	if len(ids) == 0 {
+		return 0, fmt.Errorf("no ids found")
+	}
+
+	id, err := strconv.Atoi(ids[0])
+	if err != nil {
+		return 0, err
+	}
+	return id, nil
 }
