@@ -1,9 +1,13 @@
 #!/bin/bash
 
-echo "Welcome from start" > /tmp/hello
+KANIDM_UNIDXD_PID=/var/run/kanidm-unixd/kanidm-unixd.pid
+KANIDM_LOG=/var/log/kanidm/kanidm_unixd
 
-/usr/sbin/kanidm_unixd 2>/var/log/kanidm/kanidm_unixd.err >/var/log/kanidm/kanidm_unixd.out &
-#/usr/sbin/kanidm_unixd_tasks 2>/var/log/kanidm_unixd_tasks.err >/var/log/kanidm_unixd_tasks.out &
+if ! [ -f "$KANIDM_UNIDXD_PID" ]; then
+  /usr/sbin/kanidm_unixd 2>"$KANIDM_LOG.err" >"$KANIDM_LOG.out" &
+  KANIDM_PID=$!
+  echo "$KANIDM_PID" > "$KANIDM_UNIDXD_PID"
+fi
 
 RUN=true
 while $RUN; do

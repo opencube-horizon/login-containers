@@ -1,4 +1,4 @@
-FROM golang:1.26.3-alpine as builder
+FROM golang:1.26.3-alpine as builder_agent
 
 WORKDIR /usr/src
 RUN wget https://github.com/ContainerSSH/agent/releases/download/v0.10.0/containerssh-agent-0.10.0-source.tar.gz
@@ -10,8 +10,24 @@ RUN go mod tidy \
  && go generate \
  && go build
 
+
+FROM alpine:latest as builder_tini
+WORKDIR /usr/src
+RUN apk add --no-cache git gcc g++ cmake make \
+ && git clone https://github.com/krallin/tini.git \
+ && cd /usr/src/tini \
+ && mkdir build \
+ && cd build \
+ && export CFLAGS="-DPR_SET_CHILD_SUBREAPER=36 -DPR_GET_CHILD_SUBREAPER=37" \
+ && cmake .. \
+ && make
+
 FROM opensuse/leap:16.0
-COPY --from=builder /usr/src/agent /usr/bin/containerssh-agent
+COPY --from=builder_agent /usr/src/agent /usr/bin/containerssh-agent
+COPY --from=builder_tini --chmod=0755 /usr/src/tini/build/tini-static /usr/local/bin/
+
+RUN mv /usr/local/bin/tini-static /usr/local/bin/tini
+
 RUN zypper --non-interactive refresh \
  && zypper --non-interactive install \
     kanidm-unixd-clients \
