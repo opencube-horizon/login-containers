@@ -1,0 +1,14 @@
+---
+apiVersion: v1
+kind: PersistentVolumeClaim
+metadata:
+  name: containerssh-volume-claim-$USER
+  namespace: ns-$USER
+spec:
+  accessModes:
+    - ReadWriteMany
+  volumeMode: Filesystem
+  resources:
+    requests:
+      storage: 64Gi
+  storageClassName: csi-cephfs-sc
