@@ -16,11 +16,7 @@ data:
         connection:
           host: kubernetes.default.svc
           cacertFile: /var/run/secrets/kubernetes.io/serviceaccount/ca.crt
-          bearerTokenFile: /var/run/secrets/kubernetes.io/serviceaccount/token
-        pod:
-          metadata:
-            namespace: containerssh-guests
-          mode: "connection"
+          bearerTokenFile: /var/run/secrets/kubernetes.io/serviceaccount/token            
     auth:
       publicKey:
         method: webhook
