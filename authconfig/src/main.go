@@ -112,21 +112,6 @@ func (a *authHandler) OnPubKey(meta metadata.ConnectionAuthPendingMetadata, publ
 func (c *configHandler) OnConfig(request config.Request) (config.AppConfig, error) {
 	cfg := config.AppConfig{}
 
-	// this PVC assumes that request.Username is globally unique
-	// pvc := fmt.Sprintf("containerssh-volume-claim-%s", request.Username)
-	// vol := v1.Volume{Name: "containerssh-volume",
-	// 	VolumeSource: v1.VolumeSource{
-	// 		PersistentVolumeClaim: &v1.PersistentVolumeClaimVolumeSource{ClaimName: pvc}}}
-	// cfg.Kubernetes.Pod.Spec.Volumes = append(cfg.Kubernetes.Pod.Spec.Volumes, vol)
-
-	// hostPathType := v1.HostPathType("DirectoryOrCreate")
-	// volumeShm := v1.Volume{Name: "containerssh-shm",
-	// 	VolumeSource: v1.VolumeSource{HostPath: &v1.HostPathVolumeSource{
-	// 		Path: fmt.Sprintf("/dev/shm/ofi_%s", request.AuthenticatedUsername),
-	// 		Type: &hostPathType,
-	// 	}}}
-	// cfg.Kubernetes.Pod.Spec.Volumes = append(cfg.Kubernetes.Pod.Spec.Volumes, volumeShm)
-
 	tr := &goHttp.Transport{
 		TLSClientConfig: &tls.Config{InsecureSkipVerify: (*c).config.KanidmIgnoreVerify},
 	}
@@ -144,10 +129,29 @@ func (c *configHandler) OnConfig(request config.Request) (config.AppConfig, erro
 	pod.Spec.Containers[0].Env = []v1.EnvVar{
 		{Name: "CONTAINERSSH_CONNECTIONID", Value: request.ConnectionID},
 	}
-	pod.Spec.Containers[0].SecurityContext.RunAsUser = pointer.Int64(int64(uid))
-	pod.Spec.Containers[0].SecurityContext.RunAsGroup = pointer.Int64(int64(uid))
+	pod.Metadata.Namespace = fmt.Sprintf("ns-%s", request.Username)
+	securityContext := v1.PodSecurityContext{
+		RunAsUser:  pointer.Int64(int64(uid)),
+		RunAsGroup: pointer.Int64(int64(uid)),
+		FSGroup:    pointer.Int64(int64(uid)),
+	}
+	pod.Spec.SecurityContext = &securityContext
 	pod.Metadata.GenerateName = fmt.Sprintf("containerssh-%s-", request.Username)
 	pod.Spec.Containers[0].WorkingDir = fmt.Sprintf("/home/%s", request.Username)
+
+	volumeMount := v1.VolumeMount{
+		Name:      "containerssh-volume",
+		MountPath: fmt.Sprintf("/home/%s", request.Username),
+	}
+	pod.Spec.Containers[0].VolumeMounts = []v1.VolumeMount{volumeMount}
+
+	// this PVC assumes that request.Username is globally unique
+	pvc := fmt.Sprintf("containerssh-volume-claim-%s", request.Username)
+	vol := v1.Volume{
+		Name: "containerssh-volume",
+		VolumeSource: v1.VolumeSource{
+			PersistentVolumeClaim: &v1.PersistentVolumeClaimVolumeSource{ClaimName: pvc}}}
+	pod.Spec.Volumes = []v1.Volume{vol}
 
 	cfg.Kubernetes.Pod = pod
 
