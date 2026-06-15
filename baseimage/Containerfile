@@ -58,13 +58,6 @@ RUN mkdir /var/log/kanidm \
  && chmod 0644 /etc/kanidm/config \
  && chmod 0644 /etc/kanidm/unixd
 
-
-# RUN groupadd -g 1001 containerssh \
-# && useradd -m containerssh -u 1001 -g 1001 \
-# && echo "containerssh:containerssh" | chpasswd containerssh
-#
-#USER containerssh
-
 WORKDIR /home/
 LABEL "org.opencontainers.image.version"="0.5"
 LABEL "org.opencontainers.image.source"="https://github.com/opencube-horizon/login-containers"
