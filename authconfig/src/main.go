@@ -44,6 +44,11 @@ import (
 
 //var etcdClient clientv3.Client
 
+var (
+	version   string
+	buildTime string
+)
+
 type authHandler struct {
 	config Config
 }
@@ -128,17 +133,26 @@ func (c *configHandler) OnConfig(request config.Request) (config.AppConfig, erro
 	pod.Spec.Containers[0].Image = image
 	pod.Spec.Containers[0].Env = []v1.EnvVar{
 		{Name: "CONTAINERSSH_CONNECTIONID", Value: request.ConnectionID},
+		{Name: "HOME", Value: fmt.Sprintf("/home/%s", request.Username)},
 	}
 	pod.Metadata.Namespace = fmt.Sprintf("ns-%s", request.Username)
+	seccompProfile := v1.SeccompProfile{
+		Type:             "Localhost",
+		LocalhostProfile: pointer.String("profiles/opencube.json"),
+	}
 	securityContext := v1.PodSecurityContext{
 		RunAsUser:  pointer.Int64(int64(uid)),
 		RunAsGroup: pointer.Int64(int64(uid)),
 		FSGroup:    pointer.Int64(int64(uid)),
 	}
 	pod.Spec.SecurityContext = &securityContext
+
+	securityContextContainer := v1.SecurityContext{
+		SeccompProfile: &seccompProfile,
+	}
+	pod.Spec.Containers[0].SecurityContext = &securityContextContainer
 	pod.Metadata.GenerateName = fmt.Sprintf("containerssh-%s-", request.Username)
 	pod.Spec.Containers[0].WorkingDir = fmt.Sprintf("/home/%s", request.Username)
-
 	volumeMount := v1.VolumeMount{
 		Name:      "containerssh-volume",
 		MountPath: fmt.Sprintf("/home/%s", request.Username),
@@ -172,6 +186,7 @@ func (h *handler) ServeHTTP(writer goHttp.ResponseWriter, request *goHttp.Reques
 }
 
 func main() {
+	fmt.Printf("Starting Authconfig server Version %s, build time %s\n", version, buildTime)
 	logger, err := log.NewLogger(
 		config.LogConfig{
 			Level:       config.LogLevelDebug,
