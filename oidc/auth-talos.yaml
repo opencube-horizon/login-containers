@@ -1,0 +1,10 @@
+cluster:
+  apiServer:
+    extraArgs:
+      oidc-issuer-url: "https://idm.horizon-opencube.eu:8443/oauth2/openid/kubernetes"
+      oidc-client-id: "kubernetes"
+      oidc-username-claim: "sub"
+      oidc-username-prefix: "oidc:"
+      oidc-groups-claim: "roles"
+      oidc-groups-prefix: "oidc:"
+      oidc-signing-algs: "ES256"
