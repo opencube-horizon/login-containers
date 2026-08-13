@@ -95,7 +95,7 @@ Modify the file `cephfs/helm-cephfs-config.yaml` to match your setup. In specifi
 Apply the Helm chart via:
 
 ```bash 
-kubernetes create namespace ceph-csi-cephfs
+kubectl create namespace ceph-csi-cephfs
 helm repo add ceph-csi https://ceph.github.io/csi-charts
 helm install \
   ceph-csi-cephfs \
@@ -105,6 +105,17 @@ helm install \
 ```
 
 > Note: It may happen that not all pods of this deployment will launch due to port collisions of the Prometheus Liveness endpoint. Editing the configuration with `kubectl -n ceph-csi-cephfs edit ...` is a reasonably quick way to resolve this.
+
+### Talos Seccomp
+
+Containers who wish to use perf cannot use the RuntimeDefault seccomp profile as it does not whitelist the `perf_event_open` syscall. Adjust the Talos machine config of your target worker nodes with the following command:
+
+```bash
+talosctl -n $NODEID patch mc -p talos/opencube-seccomp.yaml
+```
+
+This profile implements the following profile:
+https://github.com/moby/profiles/blob/main/seccomp/default.json 
 
 
 ## User Onboarding
@@ -176,3 +187,15 @@ In some cases, log messages from the ContainerSSH core will be very limited. Che
 kubectl -n containerssh-guests describe pod <user-pod>
 kubectl -n containerssh-guests logs <user-pod>
 ```
+
+### Faulty CephFS
+
+Check the CephFS CSI:
+
+```bash
+kubectl -n ceph-csi-cephfs get pods
+kubectl -n ceph-csi-cephfs logs ceph-csi-cephfs-provisioner-...
+kubectl -n ceph-csi-cephfs logs ceph-csi-cephfs-nodeplugin-...
+```
+
+Also verify whether CephFS itself is up and running!
