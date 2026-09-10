@@ -3,9 +3,10 @@ kind: ClusterRole
 metadata:
   name: opencube-default-cr
 rules:
+  # TODO: PVC creation allows for DoS-attacks
   - apiGroups: [""]
-    resources: ["pods","pods/logs", "configmaps", "cronjobs", "services",
-    "persistentvolumeclaims","persistentvolumes", "secrets"]
+    resources: ["pods","pods/log", "configmaps", "cronjobs", "services",
+    "persistentvolumeclaims", "secrets"]
     verbs: ["*"]
   - apiGroups: [""]
     resources: ["pods/exec"]

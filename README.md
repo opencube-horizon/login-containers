@@ -12,43 +12,6 @@ the per-user login images.
 Users maintain a shared state across container instances using per-user persistent volumes, which are mounted to 
 `/home/$USER`.
 
-## Usage
-
-Assuming an already-setup ContainerSSH environment (see below), you can SSH into a login container via:
-
-```bash
-ssh -p $PORT -i $NODE
-```
-
-where:
-
-- `$PORT` refers to the port specified in `nodePort` at `containerssh/configs/service.yaml` (default: 32222), and
-- `$NODE` refers to one node of the kubernetes cluster where the ContainerSSH Kubernetes Service is running.
-
-### Multi-Session
-
-By default, pods are ephemeral and only last for the duration of the SSH session. To gain multiple shells into one session, use SSH Connection Multiplexing via [SSH Control Masters](https://manpages.ubuntu.com/manpages/noble/man5/ssh_config.5.html#ControlMaster). The easiest way is to use an appropriate SSH config entry:
-
-```
-Host opencube
-  HostName $NODE
-  Port $PORT
-  User $USER
-  ControlPath ~/.ssh/controlmasters/%r@%h:%p
-  ControlMaster auto
-  ControlPersist yes
-```
-
-> Note: Directory `~/.ssh/controlmasters` needs to exist.
-
-The first SSH command will request a login container. Subsequent commands will re-use the connection and land in the same container.
-You can check the SSH sessions by listing entries in the `ControlPath`:
-
-```bash
-% ls -lAh ~/.ssh/controlmasters
-srw------- 2 pfriese pfriese 0 May 18 10:50 pfriese@cn04:3222
-```
-
 ## Setup
 
 Assumptions: 
@@ -149,14 +112,7 @@ Each new user has a custom persistent volume claim, which holds their home direc
 ## Base Image
 
 Each user has a custom baseimage named `containerssh-image-$USER`. (Note: the prefix can be configured in the authconfig configuration.)
-This baseimage must contain the ContainerSSH agent. Since only amd64 images are provided, you have to build it yourself if you use another architecture. 
-Follow the README in the folder `baseimage`.
-
-### Buildah image
-
-If you want to have a login container capable of building images (inside a container), then build the image in `images/buildah_image`.
-Push it to the registry of your choice, again naming it `containerssh-image-$USER`. During next logon, you should be able to run `buildah`.
-Follow the README in the folder `images/buildah_image`.
+This baseimage must contain the ContainerSSH agent. Since only amd64 images are provided, you have to build it yourself if you use another architecture. The baseimage container file is available at [github.com/opencube-horizon/containers/containerssh/baseimage](https://github.com/opencube-horizon/containers/containerssh/baseimage).
 
 
 ## Debugging
@@ -184,8 +140,8 @@ kubectl -n containerssh-system logs <containerssh-podname>
 In some cases, log messages from the ContainerSSH core will be very limited. Check whether the cluster itself tells you more regarding _why_ a login container cannot be launched:
 
 ```bash
-kubectl -n containerssh-guests describe pod <user-pod>
-kubectl -n containerssh-guests logs <user-pod>
+kubectl -n <user-ns> describe pod <user-pod>
+kubectl -n <user-ns> logs <user-pod>
 ```
 
 ### Faulty CephFS

@@ -37,22 +37,11 @@ Run the following script:
 K8S_GROUPS=(tum hpe ecmwf kth smd sipearl wp2 wp3 wp4 wp5)
 for GROUP in "${K8S_GROUPS[@]}"; do
   kubectl create namespace ns-group-$GROUP
-  kubectl apply -f - <<EOF
----
-apiVersion: rbac.authorization.k8s.io/v1
-kind: RoleBinding
-metadata:
-  name: opencube-$GROUP-rb
-  namespace: ns-group-$GROUP
-roleRef:
-  apiGroup: rbac.authorization.k8s.io
-  kind: ClusterRole
-  name: opencube-default-cr
-subjects:
-  - kind: Group
-    name: "oidc:$GROUP"
-    apiGroup: rbac.authorization.k8s.io
-EOF
+  kubectl create rolebinding \
+    "opencube-$GROUP-rb" \
+    --clusterrole="opencube-default-cr" \
+    --group="oidc:$GROUP" \
+    --namespace="ns-group-$GROUP"
 done
 ```
 
@@ -64,39 +53,46 @@ The `K8S_ID` refers to the UID of the kanidm user. The `K8S_USERNAME` can in pri
 ```bash
 K8S_ID="f5b3a7ad-ecee-426f-b7b7-1c62c2706216"
 K8S_USERNAME="pfriese"
+K8S_GROUP="tum"
 kubectl create namespace ns-$K8S_USERNAME
+
+# Regular Account
+kubectl create rolebinding \
+  "opencube-$K8S_USERNAME-rb" \
+  --clusterrole="opencube-default-cr" \
+  --user="oidc:$K8S_ID" \
+  --namespace="ns-$K8S_USERNAME"
+
+kubectl create clusterrolebinding \
+  "opencube-$K8S_USERNAME-crb" \
+  --clusterrole="opencube-default-cluster-cr" \
+  --user="oidc:$K8S_ID" \
+  --namespace="ns-$K8S_USERNAME"
+
+# Service Account
 kubectl apply -f - <<EOF
 ---
-apiVersion: rbac.authorization.k8s.io/v1
-kind: RoleBinding
+apiVersion: v1
+kind: ServiceAccount
 metadata:
-  name: opencube-$K8S_USERNAME-rb
-  namespace: ns-$K8S_USERNAME 
-roleRef:
-  apiGroup: rbac.authorization.k8s.io
-  kind: ClusterRole
-  name: opencube-default-cr
-subjects:
-  - kind: User
-    name: "oidc:$K8S_ID"
-    apiGroup: rbac.authorization.k8s.io
-EOF
-kubectl apply -f - <<EOF
----
-apiVersion: rbac.authorization.k8s.io/v1
-kind: ClusterRoleBinding
-metadata:
-  name: opencube-$K8S_USERNAME-crb
+  name: containerssh
   namespace: ns-$K8S_USERNAME
-roleRef:
-  apiGroup: rbac.authorization.k8s.io
-  kind: ClusterRole
-  name: opencube-default-cluster-cr
-subjects:
-  - kind: User
-    name: "oidc:$K8S_ID"
-    apiGroup: rbac.authorization.k8s.io
+automountServiceAccountToken: false
 EOF
+
+kubectl create rolebinding \
+  "opencube-$K8S_USERNAME-sa-rb" \
+  --clusterrole="opencube-default-cr" \
+  --serviceaccount="ns-$K8S_USERNAME"":containerssh" \
+  --namespace="ns-$K8S_USERNAME"
+
+kubectl create clusterrolebinding \
+  "opencube-$K8S_USERNAME-sa-crb" \
+  --clusterrole="opencube-default-cr" \
+  --serviceaccount="ns-$K8S_USERNAME"":containerssh" \
+  --namespace="ns-$K8S_USERNAME"
+
+# Login Container Home PVC
 kubectl apply -f - <<EOF
 ---
 apiVersion: v1
