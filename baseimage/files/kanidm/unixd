@@ -1,7 +1,0 @@
-default_shell = "/bin/sh"
-home_prefix = "/home/"
-home_attr = "uuid"
-home_alias = "name"
-use_etc_skel = true
-uid_attr_map = "name"
-gid_attr_map = "name"

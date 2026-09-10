@@ -1,3 +1,0 @@
-auth        required      pam_env.so
-auth        sufficient    pam_kanidm.so ignore_unknown_user
-auth        required      pam_deny.so
