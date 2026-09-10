@@ -44,3 +44,6 @@ EOF
 openssl x509 -req -in $CERTNAME.csr -CA $CANAME.crt -CAkey $CANAME.key -CAcreateserial \
     -out $CERTNAME.crt -days 730 \
     -sha256 -extfile $CERTNAME.v3.ext
+
+cp "$CERTNAME.crt" "$CERTNAME.pem"
+cat "$CANAME.crt" >> "$CERTNAME.pem"

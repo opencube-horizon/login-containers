@@ -16,8 +16,10 @@ data:
     
     kanidm_url: "https://idm.horizon-opencube.eu:8443/v1"
     kanidm_ignore_verify: false
-    registry: "harbor.pt.horizon-opencube.eu/containerssh"
+    registry: "harbor.pt.horizon-opencube.eu"
+    project: "containerssh"
     baseimage_prefix: "containerssh-image"
+    baseimage: "containerssh-baseimage"
   container_config.yaml: |
     ---
     shellCommand:
@@ -26,7 +28,7 @@ data:
       - "--"
       - "/bin/bash"
       - "-c"
-      - 'if [ -f /usr/local/bin/start ]; then /usr/local/bin/start; else /bin/bash -li; fi'
+      - 'if [ -f /usr/local/bin/start ]; then /usr/local/bin/start /bin/bash -li; else /bin/bash -li; fi'
     spec:
       hostAliases:
         - ip: "10.97.0.1"

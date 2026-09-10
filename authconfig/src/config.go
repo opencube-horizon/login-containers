@@ -10,5 +10,7 @@ type Config struct {
 	KanidmBearerToken  string `yaml:"kanidm_bearer_token"`
 
 	Registry        string `yaml:"registry"`
+	Project         string `yaml:"project"`
 	BaseimagePrefix string `yaml:"baseimage_prefix"`
+	Baseimage       string `yaml:"baseimage"`
 }

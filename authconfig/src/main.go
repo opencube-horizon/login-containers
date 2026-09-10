@@ -21,6 +21,7 @@ import (
 	"context"
 	"crypto/tls"
 	"fmt"
+	"strconv"
 
 	"go.containerssh.io/containerssh/auth"
 	authWebhook "go.containerssh.io/containerssh/auth/webhook"
@@ -114,6 +115,23 @@ func (a *authHandler) OnPubKey(meta metadata.ConnectionAuthPendingMetadata, publ
 	return false, meta.AuthFailed(), response
 }
 
+func artifactExists(registry string, project string, repository string) (bool, error) {
+	url := fmt.Sprintf("https://%s/api/v2.0/projects/%s/repositories/%s/artifacts",
+		registry, project, repository)
+	res, err := goHttp.Get(url)
+	defer res.Body.Close()
+	if err != nil {
+		return false, err
+	}
+
+	count, err := strconv.ParseInt(res.Header.Get("X-Total-Count"), 10, 32)
+	if err != nil {
+		return false, err
+	}
+
+	return count > 0, nil
+}
+
 func (c *configHandler) OnConfig(request config.Request) (config.AppConfig, error) {
 	cfg := config.AppConfig{}
 
@@ -128,8 +146,19 @@ func (c *configHandler) OnConfig(request config.Request) (config.AppConfig, erro
 	}
 	pod := (*c).containerConfig
 
-	image := fmt.Sprintf("%s/%s-%s:latest",
-		(*c).config.Registry, (*c).config.BaseimagePrefix, request.Username)
+	exists, err := artifactExists((*c).config.Registry, (*c).config.Project,
+		fmt.Sprintf("%s-%s", (*c).config.BaseimagePrefix, request.Username))
+	if err != nil {
+		return cfg, err
+	}
+	var image string
+	if exists {
+		image = fmt.Sprintf("%s/%s/%s-%s:latest",
+			(*c).config.Registry, (*c).config.Project, (*c).config.BaseimagePrefix, request.Username)
+	} else {
+		image = fmt.Sprintf("%s/%s/%s:latest",
+			(*c).config.Registry, (*c).config.Project, (*c).config.Baseimage)
+	}
 	pod.Spec.Containers[0].Image = image
 	pod.Spec.Containers[0].Env = []v1.EnvVar{
 		{Name: "CONTAINERSSH_CONNECTIONID", Value: request.ConnectionID},
@@ -159,13 +188,13 @@ func (c *configHandler) OnConfig(request config.Request) (config.AppConfig, erro
 	}
 	pod.Spec.Containers[0].VolumeMounts = []v1.VolumeMount{volumeMount}
 
-	// this PVC assumes that request.Username is globally unique
-	pvc := fmt.Sprintf("containerssh-volume-claim-%s", request.Username)
 	vol := v1.Volume{
 		Name: "containerssh-volume",
 		VolumeSource: v1.VolumeSource{
-			PersistentVolumeClaim: &v1.PersistentVolumeClaimVolumeSource{ClaimName: pvc}}}
+			PersistentVolumeClaim: &v1.PersistentVolumeClaimVolumeSource{ClaimName: "pvc-home-directory"}}}
 	pod.Spec.Volumes = []v1.Volume{vol}
+	pod.Spec.ServiceAccountName = "containerssh"
+	pod.Spec.AutomountServiceAccountToken = pointer.Bool(true)
 
 	cfg.Kubernetes.Pod = pod
 
