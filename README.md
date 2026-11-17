@@ -69,7 +69,9 @@ helm install \
 
 > Note: It may happen that not all pods of this deployment will launch due to port collisions of the Prometheus Liveness endpoint. Editing the configuration with `kubectl -n ceph-csi-cephfs edit ...` is a reasonably quick way to resolve this.
 
-### Talos Seccomp
+### Talos
+
+#### SecComp
 
 Containers who wish to use perf cannot use the RuntimeDefault seccomp profile as it does not whitelist the `perf_event_open` syscall. Adjust the Talos machine config of your target worker nodes with the following command:
 
@@ -79,6 +81,26 @@ talosctl -n $NODEID patch mc -p talos/opencube-seccomp.yaml
 
 This profile implements the following profile:
 https://github.com/moby/profiles/blob/main/seccomp/default.json 
+
+#### User Namespaces
+
+The UserNamespaces support from Kubernetes needs some changes to the talos cluster.
+
+Apply the following to the compute nodes:
+```bash
+talosctl -n $COMPUTE patch mc -p talos/usernamespaces-sysctl.yaml
+talosctl -n $COMPUTE patch mc -p talos/usernamespaces-feature-gate-compute.yaml
+```
+
+This sets the sysctl `user.max_user_namespaces: "11255"` and enables the UserNamespacesSupport feature flag.
+
+Apply the following to the control plane nodes:
+```bash
+talosctl -n $CONTROL patch mc -p talos/usernamespaces-feature-gate-control.yaml
+```
+
+This just sets the UserNamespacesSupport feature flag.
+
 
 
 ## User Onboarding
