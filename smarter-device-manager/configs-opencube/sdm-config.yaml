@@ -5,7 +5,5 @@ metadata:
   namespace: device-manager
 data:
   conf.yaml: |
-    - devicematch: ^fuse$
-      nummaxdevices: 20
     - devicematch: ^cxi[0-9]$
       nummaxdevices: 999
