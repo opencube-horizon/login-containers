@@ -14,9 +14,9 @@ data:
     curves: ["x25519","secp256r1","secp384r1","secp521r1"]
     cipher: ["TLS_AES_128_GCM_SHA256","TLS_AES_256_GCM_SHA384","TLS_CHACHA20_POLY1305_SHA256","TLS_ECDHE_RSA_WITH_AES_128_GCM_SHA256","TLS_ECDHE_ECDSA_WITH_AES_128_GCM_SHA256"]
     
-    kanidm_url: "https://idm.horizon-opencube.eu:8443/v1"
+    kanidm_url: "https://idm.horizon-opencube.eu/v1"
     kanidm_ignore_verify: false
-    registry: "harbor.pt.horizon-opencube.eu"
+    registry: "registry.pt.horizon-opencube.eu"
     project: "containerssh"
     baseimage_prefix: "containerssh-image"
     baseimage: "containerssh-baseimage"
