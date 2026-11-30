@@ -30,6 +30,7 @@ data:
       - "-c"
       - 'if [ -f /usr/local/bin/start ]; then /usr/local/bin/start /bin/bash -li; else /bin/bash -li; fi'
     spec:
+      hostUsers: false
       hostAliases:
         - ip: "10.97.0.1"
           hostnames:
@@ -41,6 +42,6 @@ data:
             allowPrivilegeEscalation: false
             capabilities: 
               drop: ["ALL"]
-            runAsnonRoot: true
+            runAsNonRoot: true
             seccompProfile:
               type: RuntimeDefault
