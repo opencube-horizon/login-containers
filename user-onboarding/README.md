@@ -98,7 +98,7 @@ kubectl apply -f - <<EOF
 apiVersion: v1
 kind: PersistentVolumeClaim
 metadata:
-  name: containerssh-volume-claim-$K8S_USERNAME
+  name: pvc-home-directory
   namespace: ns-$K8S_USERNAME
 spec:
   accessModes:
