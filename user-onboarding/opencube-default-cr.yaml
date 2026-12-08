@@ -5,7 +5,7 @@ metadata:
 rules:
   # TODO: PVC creation allows for DoS-attacks
   - apiGroups: [""]
-    resources: ["pods","pods/log", "configmaps", "cronjobs", "services",
+    resources: ["pods","pods/log", "configmaps", "services",
     "persistentvolumeclaims", "secrets"]
     verbs: ["*"]
   - apiGroups: [""]
@@ -15,7 +15,7 @@ rules:
     resources: ["daemonsets", "deployments","statefulsets","replicasets"]
     verbs: ["*"]
   - apiGroups: ["batch"]
-    resources: ["jobs"]
+    resources: ["jobs", "cronjobs"]
     verbs: ["*"]
   - apiGroups: [""]
     resources: ["events"]
