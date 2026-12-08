@@ -9,11 +9,14 @@ For ContainerSSH, the primary device used is the FUSE device in `/dev`.
 
 Apply both yaml configuration using `kubectl apply -f $FILENAME`.
 
-Note that the device manager pod is only launched after annotating a node with:
+> Note: For systems with Pod Security Standards (such as Talos), you may need to lagbel the `device-manager` namespace as privileged.
+> For Talos, run: `kubectl label ns device-manager pod-security.kubernetes.io/enforce=privileged`
 
-```shell
-kubectl label node $NODE smarter-device-manager=enabled 
-```
+> Note: The device manager pod is only launched after annotating a node with:
+> 
+> ```shell
+> kubectl label node $NODE smarter-device-manager=enabled 
+> ```
 
 After that, the pod will get started. Wait for some moments, then the `smarter-devices/$DEVICE` resource, as configured 
 in the  `sdm-config.yaml`, will appear in `kubectl describe node $NODE`.
