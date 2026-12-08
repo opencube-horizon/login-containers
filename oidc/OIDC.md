@@ -22,7 +22,8 @@ unset KANIDM_NAME
 > Note: The scopes and claims need to be added for each new group!
 
 
-Next, apply the `auth-talos.yml` to all API server nodes:
+Next, apply `auth-talos.yaml` (a Talos 1.15 `KubeAuthenticationConfig` document; the issuer URL must equal
+the `iss` Kanidm puts in its tokens, i.e. without a port) to all API server nodes:
 
 ```bash
 NODES=(10.97.7.1 10.97.7.2 10.97.7.3)
@@ -49,7 +50,7 @@ kubectl config set-credentials oidc \
 	--exec-command=kubectl \
 	--exec-arg=oidc-login \
 	--exec-arg=get-token \
-	--exec-arg="--oidc-issuer-url=https://idm.horizon-opencube.eu:8443/oauth2/openid/kubernetes" \
+	--exec-arg="--oidc-issuer-url=https://idm.horizon-opencube.eu/oauth2/openid/kubernetes" \
 	--exec-arg="--oidc-client-id=kubernetes" \
 	--exec-arg="--skip-open-browser"
 ```
