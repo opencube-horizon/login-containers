@@ -71,35 +71,42 @@ helm install \
 
 ### Talos
 
-#### SecComp
-
-Containers who wish to use perf cannot use the RuntimeDefault seccomp profile as it does not whitelist the `perf_event_open` syscall. Adjust the Talos machine config of your target worker nodes with the following command:
+The files in `talos/` are Talos 1.15 machine-config documents for the **compute (worker) nodes only**.
+Login containers never run on control-plane nodes (control-plane taint), so the control plane needs
+nothing. Apply them as patches, not as extra documents: `usernamespaces-sysctl.yaml` then merges into
+an existing `SysctlConfig`. A node's config may contain only one `SysctlConfig`, so appending a second
+one fails validation with `duplicate document`. Either patch while rendering the worker config:
 
 ```bash
-talosctl -n $NODEID patch mc -p talos/opencube-seccomp.yaml
+talosctl machineconfig patch worker.yaml -o worker.yaml \
+  --patch @talos/usernamespaces-sysctl.yaml --patch @talos/opencube-seccomp.yaml
 ```
+
+or patch running nodes (the change is lost if the node's config is later re-applied from a render without it):
+
+```bash
+talosctl -n $COMPUTE patch mc -p @talos/usernamespaces-sysctl.yaml -p @talos/opencube-seccomp.yaml
+```
+
+#### SecComp
+
+Containers who wish to use perf cannot use the RuntimeDefault seccomp profile as it does not whitelist the `perf_event_open` syscall.
+`talos/opencube-seccomp.yaml` is a `SeccompProfileConfig` document named `opencube.json`. Talos writes it to
+`/var/lib/kubelet/seccomp/profiles/opencube.json`, so pods use it with `seccompProfile.type: Localhost` and
+`localhostProfile: profiles/opencube.json` (as set by `authconfig`).
 
 This profile implements the following profile:
 https://github.com/moby/profiles/blob/main/seccomp/default.json 
 
 #### User Namespaces
 
-The UserNamespaces support from Kubernetes needs some changes to the talos cluster.
+Talos disables user namespaces by default (`user.max_user_namespaces: 0`). `talos/usernamespaces-sysctl.yaml`
+sets it to `11255` on the compute nodes.
 
-Apply the following to the compute nodes:
-```bash
-talosctl -n $COMPUTE patch mc -p talos/usernamespaces-sysctl.yaml
-talosctl -n $COMPUTE patch mc -p talos/usernamespaces-feature-gate-compute.yaml
-```
-
-This sets the sysctl `user.max_user_namespaces: "11255"` and enables the UserNamespacesSupport feature flag.
-
-Apply the following to the control plane nodes:
-```bash
-talosctl -n $CONTROL patch mc -p talos/usernamespaces-feature-gate-control.yaml
-```
-
-This just sets the UserNamespacesSupport feature flag.
+The Kubernetes `UserNamespacesSupport` feature gate is enabled by default in current Kubernetes
+(checked with 1.38), so no feature-gate patch is needed. Do not set it in the
+kubelet or API server config: in Talos 1.15 a `machine.kubelet` patch clashes with the `KubeletConfig`
+document (`kubelet config is already set in v1alpha1 config`).
 
 
 
