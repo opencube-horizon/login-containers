@@ -1,5 +1,5 @@
 csiConfig:
-   - clusterID: "a6f6c528-6f46-11ef-b8ea-1423f295d912"
+   - clusterID: "41c45a9f-3b5c-4d56-8858-21f2207dbb89"
      monitors:
        - "storage1hsn1.hsn.pt.horizon-opencube.eu:6789"
        - "storage2hsn1.hsn.pt.horizon-opencube.eu:6789"
@@ -9,16 +9,16 @@ csiConfig:
 
 storageClass:
   create: true
-  clusterID: "a6f6c528-6f46-11ef-b8ea-1423f295d912"
-  fsName: "login-cont-volume"
+  clusterID: "41c45a9f-3b5c-4d56-8858-21f2207dbb89"
+  fsName: "home-p1"
 
 selinuxMount: false
 
 secret:
   create: true
-  adminID: "logincontuser"
+  adminID: "p1-home"
   adminKey: ""
-  userID: "logincontuser"
+  userID: "p1-home"
   userKey: ""
 
 cephConfConfigMapName: ceph-cephfs-config
