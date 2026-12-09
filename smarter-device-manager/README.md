@@ -5,6 +5,21 @@ Devices are exposed as resources to nodes and can be requested by pods.
 
 For ContainerSSH, the primary device used is the FUSE device in `/dev`. 
 
+The OpenCUBE config (`configs-opencube/sdm-config.yaml`) exposes the Slingshot NIC (`smarter-devices/cxi0`,
+shared) and, on FPGA nodes, the XDMA device files (`smarter-devices/xdma0_c2h_0`, `xdma0_h2c_0`, ...,
+`xdma0_user`, `xdma0_control`; one pod each). A pod requests the files it opens as resource limits:
+
+```yaml
+resources:
+  limits:
+    smarter-devices/xdma0_c2h_0: 1
+    smarter-devices/xdma0_h2c_0: 1
+```
+
+The scheduler then places it on a node with a free FPGA; no `privileged`, `hostPath` or node pinning.
+The device plugin is the access control, so the device files are world-accessible on the node
+(`0666`, as `/dev/cxi0`) and no supplemental group is needed.
+
 ## Deployment
 
 Apply both yaml configuration using `kubectl apply -f $FILENAME`.
