@@ -583,9 +583,6 @@ profile:
         - set_mempolicy
         - set_mempolicy_home_node
       action: SCMP_ACT_ALLOW
-      includes:
-        caps:
-          - CAP_SYS_NICE
     - names:
         - syslog
       action: SCMP_ACT_ALLOW
