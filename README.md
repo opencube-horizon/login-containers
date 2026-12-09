@@ -20,11 +20,10 @@ Assumptions:
 - a running k8s instance
 - a running CephFS cluster
 
-First, create the two k8s namespaces: 
+First, create the following k8s namespace: 
 
 ```shell
 kubectl create namespace containerssh-system
-kubectl create namespace containerssh-guests
 ```
 
 ### ContainerSSH Authconfig
