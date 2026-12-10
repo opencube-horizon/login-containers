@@ -20,6 +20,10 @@ rules:
   - apiGroups: [""]
     resources: ["events"]
     verbs: ["get","list","watch"]
+  # Bound per namespace, so this is only the user's own namespaces (dashboards read the Namespace object)
+  - apiGroups: [""]
+    resources: ["namespaces"]
+    verbs: ["get"]
   - apiGroups: ["kubeflow.org"]
     resources: ["mpijobs"]
     verbs: ["*"]
