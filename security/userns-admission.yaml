@@ -1,0 +1,29 @@
+apiVersion: admissionregistration.k8s.io/v1
+kind: ValidatingAdmissionPolicy
+metadata:
+ name: require-user-namespaces
+spec:
+ failurePolicy: Fail
+ matchConstraints:
+   resourceRules:
+     - apiGroups: [""]
+       apiVersions: ["v1"]
+       operations: ["CREATE", "UPDATE"]
+       resources: ["pods"]
+ matchConditions:
+   - name: namespace-match
+     expression: "request.namespace.startsWith('ns-')"
+ validations:
+   - expression: "has(object.spec.hostUsers) && object.spec.hostUsers == false"
+     message: "Pods must set spec.hostUsers to false."
+     messageExpression: >-
+       'Pods must set spec.hostUsers to false; admission observed: ' +
+       (has(object.spec.hostUsers) ? string(object.spec.hostUsers) : '<absent>')
+---
+apiVersion: admissionregistration.k8s.io/v1
+kind: ValidatingAdmissionPolicyBinding
+metadata:
+ name: require-user-namespaces
+spec:
+ policyName: require-user-namespaces
+ validationActions: [Deny]

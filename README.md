@@ -107,7 +107,17 @@ The Kubernetes `UserNamespacesSupport` feature gate is enabled by default in cur
 kubelet or API server config: in Talos 1.15 a `machine.kubelet` patch clashes with the `KubeletConfig`
 document (`kubelet config is already set in v1alpha1 config`).
 
+The use of user namespaces is optional. Apply the following .yaml file to make it mandatory:
+```bash
+kubectl apply -f security/userns-mutation.yaml
+```
+This creates a MutatingAdmissionPolicy, which will automatically set the `hostUsers: false` setting, enabling user namespaces.
 
+Next, apply:
+```bash
+kubectl apply -f security/userns-mutation.yaml
+```
+This creaters a ValidatingAdmissionPolicy, which makes sure that the `hostUsers: false` setting is set.
 
 ## User Onboarding
 
