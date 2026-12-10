@@ -22,3 +22,15 @@ configuration:
         groups:
           claim: roles
           prefix: "oidc:"
+    # Headlamp (dashboard.compute.pt, runs on mgmt): own confidential client, so its own issuer URL and
+    # audience; same claims, so users and groups match the RoleBindings of the client `kubernetes`.
+    - issuer:
+        url: https://idm.horizon-opencube.eu/oauth2/openid/headlamp
+        audiences: [headlamp]
+      claimMappings:
+        username:
+          claim: sub
+          prefix: "oidc:"
+        groups:
+          claim: roles
+          prefix: "oidc:"
