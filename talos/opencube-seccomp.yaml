@@ -4,16 +4,14 @@ name: opencube.json
 profile:
   defaultAction: SCMP_ACT_ERRNO
   defaultErrnoRet: 1
-  archMap:
-    - architecture: SCMP_ARCH_X86_64
-      subArchitectures:
-        - SCMP_ARCH_X86
-        - SCMP_ARCH_X32
-    - architecture: SCMP_ARCH_AARCH64
-      subArchitectures:
-        - SCMP_ARCH_ARM
-    - architecture: SCMP_ARCH_RISCV64
-      subArchitectures: null
+  # Talos v1.15.0-beta.1 / containerd v2.3.7 RuntimeDefault, default capabilities.
+  architectures:
+    - SCMP_ARCH_X86_64
+    - SCMP_ARCH_X86
+    - SCMP_ARCH_X32
+    - SCMP_ARCH_AARCH64
+    - SCMP_ARCH_ARM
+    - SCMP_ARCH_RISCV64
   syscalls:
     - names:
         - accept
@@ -167,6 +165,9 @@ profile:
         - lremovexattr
         - lseek
         - lsetxattr
+        - lsm_get_self_attr
+        - lsm_list_modules
+        - lsm_set_self_attr
         - lstat
         - lstat64
         - madvise
@@ -249,7 +250,6 @@ profile:
         - renameat
         - renameat2
         - restart_syscall
-        - riscv_hwprobe
         - rmdir
         - rseq
         - rt_sigaction
@@ -383,8 +383,6 @@ profile:
         - process_vm_writev
         - ptrace
       action: SCMP_ACT_ALLOW
-      includes:
-        minKernel: '4.8'
     - names:
         - socket
       action: SCMP_ACT_ALLOW
@@ -404,8 +402,36 @@ profile:
       action: SCMP_ACT_ALLOW
       args:
         - index: 0
-          value: 40
-          op: SCMP_CMP_GT
+          value: 41
+          op: SCMP_CMP_EQ
+    - names:
+        - socket
+      action: SCMP_ACT_ALLOW
+      args:
+        - index: 0
+          value: 42
+          op: SCMP_CMP_EQ
+    - names:
+        - socket
+      action: SCMP_ACT_ALLOW
+      args:
+        - index: 0
+          value: 43
+          op: SCMP_CMP_EQ
+    - names:
+        - socket
+      action: SCMP_ACT_ALLOW
+      args:
+        - index: 0
+          value: 44
+          op: SCMP_CMP_EQ
+    - names:
+        - socket
+      action: SCMP_ACT_ALLOW
+      args:
+        - index: 0
+          value: 45
+          op: SCMP_CMP_EQ
     - names:
         - personality
       action: SCMP_ACT_ALLOW
@@ -449,159 +475,40 @@ profile:
         - cacheflush
         - set_tls
       action: SCMP_ACT_ALLOW
-      includes:
-        arches:
-          - arm
-          - arm64
     - names:
         - arch_prctl
       action: SCMP_ACT_ALLOW
-      includes:
-        arches:
-          - amd64
-          - x32
     - names:
         - modify_ldt
       action: SCMP_ACT_ALLOW
-      includes:
-        arches:
-          - amd64
-          - x32
-          - x86
     - names:
         - riscv_flush_icache
+        - riscv_hwprobe
       action: SCMP_ACT_ALLOW
-      includes:
-        arches:
-          - riscv64
     - names:
-        - open_by_handle_at
-      action: SCMP_ACT_ALLOW
-      includes:
-        caps:
-          - CAP_DAC_READ_SEARCH
-    - names:
-        - bpf
         - clone
-        - clone3
-        - fanotify_init
-        - fsconfig
-        - fsmount
-        - fsopen
-        - fspick
-        - lookup_dcookie
-        - lsm_get_self_attr
-        - lsm_list_modules
-        - lsm_set_self_attr
-        - mount
-        - mount_setattr
-        - move_mount
-        - open_tree
-        - perf_event_open
-        - quotactl
-        - quotactl_fd
-        - setdomainname
-        - sethostname
-        - setns
-        - syslog
-        - umount
-        - umount2
-        - unshare
       action: SCMP_ACT_ALLOW
-      includes:
-        caps:
-          - CAP_SYS_ADMIN
+      args:
+        - index: 0
+          value: 2114060288
+          valueTwo: 0
+          op: SCMP_CMP_MASKED_EQ
     - names:
         - clone3
       action: SCMP_ACT_ERRNO
       errnoRet: 38
-      excludes:
-        caps:
-          - CAP_SYS_ADMIN
-    - names:
-        - reboot
-      action: SCMP_ACT_ALLOW
-      includes:
-        caps:
-          - CAP_SYS_BOOT
     - names:
         - chroot
       action: SCMP_ACT_ALLOW
-      includes:
-        caps:
-          - CAP_SYS_CHROOT
-    - names:
-        - delete_module
-        - init_module
-        - finit_module
-      action: SCMP_ACT_ALLOW
-      includes:
-        caps:
-          - CAP_SYS_MODULE
-    - names:
-        - acct
-      action: SCMP_ACT_ALLOW
-      includes:
-        caps:
-          - CAP_SYS_PACCT
-    - names:
-        - kcmp
-        - pidfd_getfd
-        - process_madvise
-        - process_vm_readv
-        - process_vm_writev
-        - ptrace
-      action: SCMP_ACT_ALLOW
-      includes:
-        caps:
-          - CAP_SYS_PTRACE
-    - names:
-        - iopl
-        - ioperm
-      action: SCMP_ACT_ALLOW
-      includes:
-        caps:
-          - CAP_SYS_RAWIO
-    - names:
-        - settimeofday
-        - stime
-        - clock_settime
-        - clock_settime64
-      action: SCMP_ACT_ALLOW
-      includes:
-        caps:
-          - CAP_SYS_TIME
-    - names:
-        - vhangup
-      action: SCMP_ACT_ALLOW
-      includes:
-        caps:
-          - CAP_SYS_TTY_CONFIG
     - names:
         - get_mempolicy
         - mbind
         - set_mempolicy
         - set_mempolicy_home_node
       action: SCMP_ACT_ALLOW
+    # Assumes:
+    # - perf_event_paranoid=2 
+    # - 'Baseline' Pod Security Standard policy enforcement (i.e. no CAP_PERFMON or CAP_SYS_ADMIN)
     - names:
-        - syslog
-      action: SCMP_ACT_ALLOW
-      includes:
-        caps:
-          - CAP_SYSLOG
-    - names:
-        - bpf
-      action: SCMP_ACT_ALLOW
-      includes:
-        caps:
-          - CAP_BPF
-    - names:
-        - perf_event_open
-      action: SCMP_ACT_ALLOW
-      includes:
-        caps:
-          - CAP_PERFMON
-    - names:
-        - get_mempolicy
         - perf_event_open
       action: SCMP_ACT_ALLOW

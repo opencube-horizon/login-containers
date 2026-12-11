@@ -99,9 +99,12 @@ https://github.com/moby/profiles/blob/main/seccomp/default.json
 
 For automatic addition of this profile to workloads that do not explicitly select the runtime default, run:
 ```bash
-kubectl apply -f security/userns-mutation.yaml
+kubectl apply -f security/seccomp-mutation.yaml
 ```
 This creates and binds a MutatingAdmissionPolicy, which adds the `seccompProfile` if it has not been set.
+
+> **Note**: The OpenCUBE seccomp profile covers all syscalls that a container under the Baseline [Pod Security Standard](https://kubernetes.io/docs/concepts/security/pod-security-standards/) policy is allowed to use. The auto-injection logic is only valid for pods running in the `ns-{$USER,group-$GROUP}` namespaces. If, for some reason, you want such a namespace to be privileged, then pods can extend their capabilities beyond those allowed by the Baseline policy. If you run a _non-privileged_ container running in a _privileged_ namespace extending their capabilities beyond the Baseline policy, then the MutatingAdmissionPolicy will inject the OpenCUBE seccomp profile, which will then be _more restrictive_ than the RuntimeDefault. (Privileged containers ignore seccomp restrictions.)
+> In such a niche case, make sure to set _both_ the non-Baseline capabilities _and_ the seccompProfile.type` to RuntimeDefault.
 
 #### User Namespaces
 
