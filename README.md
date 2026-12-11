@@ -97,6 +97,12 @@ Containers who wish to use perf cannot use the RuntimeDefault seccomp profile as
 This profile implements the following profile:
 https://github.com/moby/profiles/blob/main/seccomp/default.json 
 
+For automatic addition of this profile to workloads that do not explicitly select the runtime default, run:
+```bash
+kubectl apply -f security/userns-mutation.yaml
+```
+This creates and binds a MutatingAdmissionPolicy, which adds the `seccompProfile` if it has not been set.
+
 #### User Namespaces
 
 Talos disables user namespaces by default (`user.max_user_namespaces: 0`). `talos/usernamespaces-sysctl.yaml`
@@ -111,13 +117,13 @@ The use of user namespaces is optional. Apply the following .yaml file to make i
 ```bash
 kubectl apply -f security/userns-mutation.yaml
 ```
-This creates a MutatingAdmissionPolicy, which will automatically set the `hostUsers: false` setting, enabling user namespaces.
+This creates and binds a MutatingAdmissionPolicy, which will automatically set the `hostUsers: false` setting, enabling user namespaces.
 
 Next, apply:
 ```bash
 kubectl apply -f security/userns-mutation.yaml
 ```
-This creaters a ValidatingAdmissionPolicy, which makes sure that the `hostUsers: false` setting is set.
+This creates and binds a ValidatingAdmissionPolicy, which makes sure that the `hostUsers: false` setting is set.
 
 ## User Onboarding
 
