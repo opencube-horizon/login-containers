@@ -8,5 +8,5 @@ data:
     - devicematch: ^cxi[0-9]$
       nummaxdevices: 999
     # Xilinx XDMA (FPGA nodes): DMA channels and register access, one pod per device file
-    - devicematch: ^xdma[0-9]+_(c2h_[0-9]+|h2c_[0-9]+|user|control)$
+    - devicematch: ^xdma[0-9]+_(c2h_[0-9]+|h2c_[0-9]+|control)$
       nummaxdevices: 1

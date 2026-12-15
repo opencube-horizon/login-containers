@@ -7,7 +7,7 @@ For ContainerSSH, the primary device used is the FUSE device in `/dev`.
 
 The OpenCUBE config (`configs-opencube/sdm-config.yaml`) exposes the Slingshot NIC (`smarter-devices/cxi0`,
 shared) and, on FPGA nodes, the XDMA device files (`smarter-devices/xdma0_c2h_0`, `xdma0_h2c_0`, ...,
-`xdma0_user`, `xdma0_control`; one pod each). A pod requests the files it opens as resource limits:
+`xdma0_control`; one pod each). A pod requests the files it opens as resource limits:
 
 ```yaml
 resources:
