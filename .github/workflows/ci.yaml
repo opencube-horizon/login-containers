@@ -1,0 +1,78 @@
+name: CI
+
+on:
+  push:
+    branches: [main]
+    tags: ['v*']
+    # Only trigger on changes touching files listed below
+    # Note: not evaluated for tag pushes, so tags/releases always run
+    paths: &paths
+      - authconfig/src/**
+      - authconfig/Containerfile
+      - containerssh/Containerfile
+      - .github/workflows/ci.yaml
+  # *paths refers to yaml-list named with &paths above
+  pull_request:
+    paths: *paths
+
+permissions:
+  contents: read
+
+jobs:
+  check:
+    name: Compile authconfig
+    if: github.ref_type != 'tag'
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7
+
+      # Only build the compile-target of the authconfig Container, don't bother with full container
+      - run: docker build --target builder --file authconfig/Containerfile authconfig
+
+  # The ContainerSSH container image statically pulls a pinned release. Fetch this release
+  #  and use it to later tag the containerssh image with <ContainerSSh version>-<git tag>
+  containerssh-version:
+    name: Read ContainerSSH version
+    # v* tags, including the tag created by publishing a release
+    if: github.ref_type == 'tag'
+    runs-on: ubuntu-latest
+    outputs:
+      version: ${{ steps.read.outputs.version }}
+    steps:
+      - uses: actions/checkout@v7
+
+      - id: read
+        run: |
+          version=$(sed -n 's/^ARG CONTAINERSSH_VERSION=//p' containerssh/Containerfile)
+          [ -n "$version" ] && echo "version=$version" >> "$GITHUB_OUTPUT"
+
+  publish:
+    name: Publish ${{ matrix.image }}
+    needs: containerssh-version
+    uses: docker/github-builder/.github/workflows/build.yml@v1
+    permissions:
+      contents: read
+      packages: write
+      id-token: write # signs attestations
+    strategy:
+      fail-fast: false
+      matrix:
+        image: [authconfig, containerssh]
+    with:
+      output: image
+      push: true
+      context: ${{ matrix.image }}
+      file: Containerfile
+      platforms: linux/amd64,linux/arm64
+      build-args: |
+        VERSION={{meta.version}}
+        TIMESTAMP=${{ github.event.head_commit.timestamp }}
+      meta-images: ghcr.io/${{ github.repository }}/${{ matrix.image }}
+      # containerssh: <ContainerSSH version>-<git tag>, authconfig: <git tag>
+      meta-tags: type=match,pattern=v(.*),group=1,prefix=${{ matrix.image == 'containerssh' && format('{0}-', needs.containerssh-version.outputs.version) || '' }}
+      meta-flavor: latest=false
+    secrets:
+      registry-auths: |
+        - registry: ghcr.io
+          username: ${{ github.actor }}
+          password: ${{ secrets.GITHUB_TOKEN }}

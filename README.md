@@ -12,6 +12,17 @@ the per-user login images.
 Users maintain a shared state across container instances using per-user persistent volumes, which are mounted to 
 `/home/$USER`.
 
+## Container Images
+
+Pushing a `v*` git tag (for example by publishing a release) builds `linux/amd64` and `linux/arm64` images and publishes
+them to the GitHub Container Registry:
+
+- `ghcr.io/opencube-horizon/login-containers/authconfig`, tagged with the git tag without the `v` prefix (`v1.2` becomes `1.2`)
+- `ghcr.io/opencube-horizon/login-containers/containerssh`, tagged `<ContainerSSH version>-<repository release>` (`0.6.1-1.2`);
+  a new suffix is a rebuild and may not contain functional changes
+
+The `Makefile`s in `authconfig/` and `containerssh/` build the images locally, for the local platform only.
+
 ## Setup
 
 Assumptions: 

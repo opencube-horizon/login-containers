@@ -3,10 +3,19 @@ RUN apk upgrade --no-cache \
  && apk add --no-cache 'libssl3' 'libcrypto3'
 
 WORKDIR /usr/src
-RUN wget https://github.com/ContainerSSH/ContainerSSH/releases/download/v0.6.0/containerssh_0.6.0_linux_arm64.tar.gz
-RUN echo "4b27fce07485c753dada56d152b0c652e92a59278df0f5afd7a76cef8198f034  containerssh_0.6.0_linux_arm64.tar.gz" > shasum \
- && sha256sum -c shasum \
- && tar -xf containerssh_0.6.0_linux_arm64.tar.gz \
+# Set by the builder from the target platform (e.g. --platform linux/amd64)
+ARG TARGETARCH
+# CI reads this line for the image tag. Changing it requires new sha256 values below.
+ARG CONTAINERSSH_VERSION=0.6.1
+RUN case "${TARGETARCH}" in \
+	amd64) sha256=07833025ef82ee52e55a4c103919b04fbd57aef0bebccd17b1cd7df505f9bfa7 ;; \
+	arm64) sha256=1ef70dbae3b04368717223b0bf70abb311df9a0645508814a5c454da43f79871 ;; \
+	*) echo "Unsupported TARGETARCH: '${TARGETARCH}'" >&2; exit 1 ;; \
+    esac \
+ && tarball="containerssh_${CONTAINERSSH_VERSION}_linux_${TARGETARCH}.tar.gz" \
+ && wget "https://github.com/ContainerSSH/ContainerSSH/releases/download/v${CONTAINERSSH_VERSION}/${tarball}" \
+ && echo "${sha256}  ${tarball}" | sha256sum -c - \
+ && tar -xf "${tarball}" \
  && cp containerssh /usr/local/bin \
  && rm -rf *
 
